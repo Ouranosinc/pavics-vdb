@@ -6,12 +6,17 @@ import shutil
 import tempfile
 import time
 import urllib
+import sys
 import requests
 from pathlib import Path
 import pandas as pd
 import xarray as xr
 from contextlib import contextmanager
 from dask.diagnostics import ProgressBar
+
+# Keep legacy GEPS environments independent of the RDPS dependencies.
+if "--rdps" in sys.argv:
+    from eccc_rdps import main as rdps_main
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
 
@@ -356,4 +361,7 @@ def progressbar_toogle():
 
 
 if __name__ == '__main__':
-    main()
+    if "--rdps" in sys.argv:
+        rdps_main([arg for arg in sys.argv[1:] if arg != "--rdps"])
+    else:
+        main()

@@ -1,0 +1,45 @@
+name: ECCC datamart conversion image
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ECCC-datamart_sync/**
+      - .github/workflows/eccc-datamart-image.yml
+  pull_request:
+    paths:
+      - ECCC-datamart_sync/**
+      - .github/workflows/eccc-datamart-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install './ECCC-datamart_sync[test]'
+      - run: python -m pytest ECCC-datamart_sync/tests
+      - run: ruff check ECCC-datamart_sync/eccc_rdps.py ECCC-datamart_sync/tests
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ECCC-datamart_sync
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/master' && 'ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest' || '' }}
