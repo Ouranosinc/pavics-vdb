@@ -52,6 +52,9 @@ FIELDS = (
     Field("WindV_IsbL-0850", "VV_pressure_levels", "kts", scale=1 / 0.5144444444444445, pressure=850),
 )
 
+# 'Field.units' is the NetCDF output unit after source * scale + offset.
+# This separate mapping validates accepted GRIB input-unit labels by 'Field.name'.
+# Fields at different pressure levels share validation when their output name matches.
 SOURCE_UNITS = {
     "TT_model_levels": {"K"},
     "TT_pressure_levels": {"K"},

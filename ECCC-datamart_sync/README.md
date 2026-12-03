@@ -10,10 +10,19 @@ From this directory, in the intended environment:
 
 ```sh
 python -m pip install .
+```
+
+### Choosing a command
+
+Use the installed `eccc-rdps-convert` command for RDPS-only jobs. Docker and CWL also use this entry point.
+It needs no product selector because its command name already identifies RDPS:
+
+```sh
 eccc-rdps-convert --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
 ```
 
-The shared script selects a data product, not a file encoding:
+Use the shared repository script to select between GEPS and RDPS. Its `--product` option selects a workflow,
+not a file encoding:
 
 ```sh
 python convert_grib2_to_nc.py --product geps
@@ -21,10 +30,13 @@ python convert_grib2_to_nc.py --product rdps --input-dir /data/grib \
   --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
 ```
 
+The two RDPS invocations are alternatives, not successive steps. Both use `eccc_rdps.add_arguments()` and
+call `eccc_rdps.convert_rdps()`, producing the same output for the same arguments. The dedicated command is
+a packaging convenience, not a technical requirement or a separate converter. Run either RDPS command, not both.
+
 GEPS runs a download and ensemble batch workflow configured through `convert_grib2_to_nc.conf` and environment
 variables. It is also the default when `--product` is omitted. RDPS converts a local snapshot.
 `--product rdps --help` displays its arguments. Product handlers are registered in `PRODUCT_HANDLERS`.
-The dedicated `eccc-rdps-convert` command selects RDPS directly and needs no product option.
 
 The input directory must contain the selected ECCC `RLatLon0.09` GRIB2 files for that initialization and lead.
 Each GRIB2 file supplies a variable or pressure level. `--output` names the single NetCDF combining those
