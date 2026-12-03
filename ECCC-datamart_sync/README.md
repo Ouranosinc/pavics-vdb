@@ -1,7 +1,8 @@
 # ECCC datamart conversion
 
-Tools for converting ECCC datamart GRIB2 data to NetCDF. `convert_grib2_to_nc.py` runs the GEPS workflow.
-`eccc-rdps-convert` converts one deterministic RDPS initialization and lead into one NetCDF on its native grid.
+Tools for converting ECCC datamart GRIB2 data to NetCDF. `convert_grib2_to_nc.py` selects
+the GEPS or RDPS workflow with `--product`. `eccc-rdps-convert` converts one deterministic RDPS initialization
+and lead into one NetCDF on its native grid.
 
 ## Installation and invocation
 
@@ -12,11 +13,22 @@ python -m pip install .
 eccc-rdps-convert --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
 ```
 
-`python convert_grib2_to_nc.py --rdps` accepts the same RDPS arguments. Invoking
-`python convert_grib2_to_nc.py` without arguments runs the GEPS workflow, configured through
-`convert_grib2_to_nc.conf` and environment variables.
+The shared script selects a data product, not a file encoding:
+
+```sh
+python convert_grib2_to_nc.py --product geps
+python convert_grib2_to_nc.py --product rdps --input-dir /data/grib \
+  --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
+```
+
+GEPS runs a download and ensemble batch workflow configured through `convert_grib2_to_nc.conf` and environment
+variables. It is also the default when `--product` is omitted. RDPS converts a local snapshot.
+`--product rdps --help` displays its arguments. Product handlers are registered in `PRODUCT_HANDLERS`.
+The dedicated `eccc-rdps-convert` command selects RDPS directly and needs no product option.
 
 The input directory must contain the selected ECCC `RLatLon0.09` GRIB2 files for that initialization and lead.
+Each GRIB2 file supplies a variable or pressure level. `--output` names the single NetCDF combining those
+fields for the chosen `--cycle` and `--lead`, not an entire directory batch. It does not combine unrelated times.
 `eccc_rdps.required_fields()` and `Field.filename()` resolve the required inputs. RDPS conversion reads local
 files. Downloading, retries, retention and historical stitching are outside the RDPS command's scope.
 

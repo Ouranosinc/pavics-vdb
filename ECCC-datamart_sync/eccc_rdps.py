@@ -270,15 +270,32 @@ def convert_rdps(input_dir: Path, output: Path, cycle: datetime, lead: int) -> N
         atomic_netcdf(ds, output)
 
 
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """
+    Define arguments for one RDPS initialization and lead.
+    """
+    parser.add_argument(
+        "--input-dir",
+        required=True,
+        type=Path,
+        help="Directory of per-variable GRIB2 files for the selected cycle and lead",
+    )
+    parser.add_argument(
+        "--output",
+        required=True,
+        type=Path,
+        help="Destination NetCDF file combining the selected cycle/lead's variables",
+    )
+    parser.add_argument("--cycle", required=True, type=parse_cycle, help="YYYYMMDDHH in UTC")
+    parser.add_argument("--lead", required=True, type=int, help="Forecast hours after initialization (0 to 84)")
+
+
 def main(argv: list[str] | None = None) -> None:
     """
     Convert a downloaded RDPS snapshot from the command line.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", required=True, type=Path)
-    parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--cycle", required=True, type=parse_cycle, help="YYYYMMDDHH in UTC")
-    parser.add_argument("--lead", required=True, type=int)
+    add_arguments(parser)
     args = parser.parse_args(argv)
     convert_rdps(args.input_dir, args.output, args.cycle, args.lead)
 

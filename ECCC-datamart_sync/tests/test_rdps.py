@@ -1,9 +1,13 @@
 """Tests for native-grid deterministic RDPS conversion."""
 
+import argparse
 from datetime import datetime
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import runpy
 import sys
+from types import ModuleType
+from unittest.mock import Mock
 
 import eccodes
 import numpy as np
@@ -38,6 +42,116 @@ def test_legacy_geps_import_does_not_require_rdps(monkeypatch: pytest.MonkeyPatc
     namespace = runpy.run_path(str(script), run_name="legacy_import")
     assert "main" in namespace
     assert "rdps_main" not in namespace
+
+
+@pytest.fixture
+def shared_converter() -> ModuleType:
+    """
+    Load the shared script without starting its scheduled workflow.
+    """
+    script = Path(__file__).resolve().parents[1] / "convert_grib2_to_nc.py"
+    spec = spec_from_file_location("shared_converter", script)
+    assert spec is not None and spec.loader is not None
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(["arguments"], [([],), (["--product", "geps"],), (["--product=GEPS"],)])
+def test_shared_geps_dispatch(
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, arguments: list[str]
+) -> None:
+    """
+    Tests default and explicit GEPS selection without loading RDPS dependencies.
+    """
+    run = Mock()
+    monkeypatch.setattr(shared_converter, "main", run)
+    monkeypatch.setitem(sys.modules, "eccc_rdps", None)
+    shared_converter.cli(arguments)
+    run.assert_called_once_with()
+
+
+@pytest.mark.parametrize(["selection"], [(["--product", "rdps"],), (["--product=RDPS"],)])
+def test_shared_rdps_dispatch(
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, selection: list[str]
+) -> None:
+    """
+    Tests RDPS-specific argument parsing and conversion dispatch without entering the GEPS workflow.
+    """
+    geps = Mock()
+    convert = Mock()
+    monkeypatch.setattr(shared_converter, "main", geps)
+    monkeypatch.setattr("eccc_rdps.convert_rdps", convert)
+    source, output = tmp_path / "grib", tmp_path / "snapshot.nc"
+    shared_converter.cli(
+        selection
+        + [
+            "--input-dir",
+            str(source),
+            "--output",
+            str(output),
+            "--cycle",
+            "2026120206",
+            "--lead",
+            "7",
+        ]
+    )
+    convert.assert_called_once_with(source, output, parse_cycle("2026120206"), 7)
+    geps.assert_not_called()
+
+
+@pytest.mark.parametrize(["product"], [("geps",), ("rdps",)])
+def test_shared_product_help(shared_converter: ModuleType, capsys: pytest.CaptureFixture[str], product: str) -> None:
+    """
+    Tests that help includes the selector and only the selected product's arguments.
+    """
+    with pytest.raises(SystemExit) as exc:
+        shared_converter.cli(["--product", product, "--help"])
+    assert exc.value.code == 0
+    help_text = capsys.readouterr().out
+    assert "--product" in help_text
+    assert ("--input-dir" in help_text) == (product == "rdps")
+    assert ("--output" in help_text) == (product == "rdps")
+
+
+@pytest.mark.parametrize(
+    ["arguments"],
+    [
+        (["--rdps"],),
+        (["--product", "unknown"],),
+        (["--product", "geps", "--output", "unexpected.nc"],),
+        (["--product", "rdps"],),
+    ],
+)
+def test_shared_invalid_arguments_do_not_start_work(
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, arguments: list[str]
+) -> None:
+    """
+    Tests rejection of unsupported selectors and mismatched product arguments before processing starts.
+    """
+    geps, rdps = Mock(), Mock()
+    monkeypatch.setattr(shared_converter, "main", geps)
+    monkeypatch.setattr("eccc_rdps.convert_rdps", rdps)
+    with pytest.raises(SystemExit) as exc:
+        shared_converter.cli(arguments)
+    assert exc.value.code == 2
+    geps.assert_not_called()
+    rdps.assert_not_called()
+
+
+def test_shared_product_registration(shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Tests extension through handler registration without changing dispatcher branches.
+    """
+    received = []
+
+    def handler(parser: argparse.ArgumentParser, argv: list[str]) -> None:
+        parser.add_argument("--example", required=True)
+        received.append(parser.parse_args(argv).example)
+
+    monkeypatch.setitem(shared_converter.PRODUCT_HANDLERS, "extra", handler)
+    shared_converter.cli(["--product", "extra", "--example", "selected"])
+    assert received == ["selected"]
 
 
 def write_grib(directory: Path, field: Field, cycle: datetime, lead: int) -> Path:

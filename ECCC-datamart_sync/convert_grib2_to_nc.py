@@ -1,4 +1,6 @@
+import argparse
 import datetime
+from importlib import import_module
 import itertools as it
 import multiprocessing as mp
 import os
@@ -6,17 +8,13 @@ import shutil
 import tempfile
 import time
 import urllib
-import sys
+from typing import List, Optional
 import requests
 from pathlib import Path
 import pandas as pd
 import xarray as xr
 from contextlib import contextmanager
 from dask.diagnostics import ProgressBar
-
-# Keep legacy GEPS environments independent of the RDPS dependencies.
-if "--rdps" in sys.argv:
-    from eccc_rdps import main as rdps_main
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
 
@@ -360,8 +358,43 @@ def progressbar_toogle():
         pass
 
 
+def _run_geps_cli(parser: argparse.ArgumentParser, argv: Optional[List[str]]) -> None:
+    """
+    Run the configured GEPS batch workflow.
+    """
+    parser.parse_args(argv)
+    main()
+
+
+def _run_rdps_cli(parser: argparse.ArgumentParser, argv: Optional[List[str]]) -> None:
+    """
+    Load the RDPS handler only when that product is selected.
+    """
+    rdps = import_module("eccc_rdps")
+    rdps.add_arguments(parser)
+    args = parser.parse_args(argv)
+    rdps.convert_rdps(args.input_dir, args.output, args.cycle, args.lead)
+
+
+PRODUCT_HANDLERS = {"geps": _run_geps_cli, "rdps": _run_rdps_cli}
+
+
+def cli(argv: Optional[List[str]] = None) -> None:
+    """
+    Dispatch the selected product with its own arguments.
+    """
+    selector = argparse.ArgumentParser(add_help=False)
+    selector.add_argument(
+        "--product", type=str.lower, choices=PRODUCT_HANDLERS, default="geps",
+        help="ECCC data product (default: geps)",
+    )
+    selected, _ = selector.parse_known_args(argv)
+    parser = argparse.ArgumentParser(
+        parents=[selector], description="Convert ECCC data products from GRIB2 to NetCDF.",
+        epilog="Select a product before --help to display its arguments.",
+    )
+    PRODUCT_HANDLERS[selected.product](parser, argv)
+
+
 if __name__ == '__main__':
-    if "--rdps" in sys.argv:
-        rdps_main([arg for arg in sys.argv[1:] if arg != "--rdps"])
-    else:
-        main()
+    cli()
