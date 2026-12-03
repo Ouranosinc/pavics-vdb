@@ -78,6 +78,14 @@ kg per square metre to metres.
 
 ## Container and CWL
 
+Install the optional CWL runner on the host:
+
+```sh
+python -m pip install ".[cwl]"
+```
+
+Docker must be installed separately and running for container execution.
+
 ```sh
 docker build -t eccc-rdps-converter:local .
 docker run --rm -v /data:/data eccc-rdps-converter:local \
