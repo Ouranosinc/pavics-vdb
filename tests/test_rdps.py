@@ -16,7 +16,7 @@ import eccodes
 import numpy as np
 import pytest
 import xarray as xr
-from eccc_rdps import FIELDS, Field, convert_rdps, parse_cycle, required_fields, validate_dataset
+from eccc_rdps import FIELDS, MAX_LEAD, Field, convert_rdps, parse_cycle, required_fields, validate_dataset
 from ruamel.yaml import YAML
 
 PARAMETERS = {
@@ -75,7 +75,7 @@ def test_shared_geps_dispatch(
 
 
 @pytest.mark.parametrize(["selection"], [(["--product", "rdps"],), (["--product=RDPS"],)])
-@pytest.mark.parametrize(["lead"], [(0,), (7,), (84,)])
+@pytest.mark.parametrize(["lead"], [(0,), (7,), (MAX_LEAD,)])
 def test_shared_rdps_dispatch(
     shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, selection: list[str], lead: int
 ) -> None:
@@ -192,7 +192,7 @@ def test_missing_installed_geps_configuration(
         shared_converter._configuration_path()
 
 
-@pytest.mark.parametrize(["lead"], [("-1",), ("85",), ("bad",)])
+@pytest.mark.parametrize(["lead"], [("-1",), (str(MAX_LEAD + 1),), ("bad",)])
 def test_shared_invalid_rdps_lead(shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, lead: str) -> None:
     """
     Tests rejection of out-of-range and non-integer RDPS leads before conversion starts.
@@ -286,13 +286,13 @@ def test_convert_deterministic_snapshot(tmp_path: Path, lead: int) -> None:
                 data = data.sel(pres=field.pressure)
             expected = 0 if lead == 0 and field.name in ("PR", "PC") else 280 * field.scale + field.offset
             np.testing.assert_allclose(data, expected, rtol=1e-5)
-        assert ds.TT_model_levels.attrs["source_height_above_ground_m"] == 2
-        assert ds.UU_model_levels.attrs["source_height_above_ground_m"] == 10
+            if field.height is not None:
+                assert data.attrs["source_height_above_ground_m"] == field.height
         assert "level" not in ds and "a" not in ds and "b" not in ds
         assert ds.PR.attrs["accumulation_start"] == cycle.isoformat()
 
 
-@pytest.mark.parametrize(["lead"], [(0,), (84,)])
+@pytest.mark.parametrize(["lead"], [(0,), (MAX_LEAD,)])
 def test_cwl_selected_snapshot_output(tmp_path: Path, lead: int) -> None:
     """
     Tests that CWL converts the selected snapshot and collects its cycle-and-lead filename.

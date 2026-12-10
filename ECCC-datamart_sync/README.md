@@ -5,39 +5,51 @@ workflow with `--product`.
 
 ## Installation and invocation
 
-Use Python 3.12 or newer. From this directory, in the intended environment:
+From this directory, in the intended environment:
 
 ```sh
 python -m pip install .
 ```
 
 `eccc-convert` is the conversion entry point for local execution, Docker and CWL.
-Its `--product` option selects a workflow, not a file encoding:
+Its `--product` option selects the workflow:
 
 ```sh
-eccc-convert --product geps
-eccc-convert --product rdps --input-dir /data/grib \
-  --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
+eccc-convert \
+  --product geps
+
+eccc-convert \
+  --product rdps \
+  --input-dir /data/grib \
+  --output /data/2026120212_001.nc \
+  --cycle 2026120212 \
+  --lead 1
 ```
 
 GEPS runs a download and ensemble batch workflow configured through `convert_grib2_to_nc.conf` and environment
 variables. It is also the default when `--product` is omitted. RDPS converts a local snapshot.
-`eccc-convert --product rdps --help` displays its arguments.
+Display the selected product's arguments and constraints:
+
+```sh
+eccc-convert \
+  --product rdps \
+  --help
+```
+
 `convert_grib2_to_nc.cli()` dispatches products through `PRODUCT_HANDLERS`.
-`eccc_rdps` defines the RDPS arguments and conversion API, not a separate CLI.
-RDPS cycles use exactly ten digits `YYYYMMDDHH`, with a valid date and UTC hour 00, 06, 12 or 18.
-Leads are integer hours from 0 through 84 inclusive. The valid time is the cycle plus the lead.
+`eccc_rdps` defines the RDPS arguments and conversion API.
+The valid time is the cycle plus the lead.
 
 The input directory must contain the selected ECCC `RLatLon0.09` GRIB2 files for that initialization and lead.
 Each GRIB2 file supplies a variable or pressure level. `--output` names the single NetCDF combining those
-fields for the chosen `--cycle` and `--lead`, not an entire directory batch. It does not combine unrelated times.
+fields for the chosen `--cycle` and `--lead`.
 `eccc_rdps.required_fields()` and `Field.filename()` resolve the required inputs. RDPS conversion reads local
-files. Downloading, retries, retention and historical stitching are outside the RDPS command's scope.
+files.
 
 ## Data contract
 
 Outputs use `time`, `reftime`, `leadtime`, native `rlat`/`rlon`, two-dimensional `lat`/`lon`, and CF
-`rotated_pole` metadata. Initialization is UTC at 00, 06, 12 or 18. Leads are hourly from 0 through 84.
+`rotated_pole` metadata.
 Source GRIB forecast identity, grids, heights, pressure levels and units are checked before atomic publication.
 
 | Output | Source | Output units |
@@ -53,16 +65,13 @@ Source GRIB forecast identity, grids, heights, pressure levels and units are che
 | `HU` | Specific humidity at 700 and 850 hPa | `1` |
 
 The shared `pres` axis contains 500, 700 and 850 hPa. Unrequested variable/pressure combinations are missing values.
-Select the pressure levels listed above. `HU` is specific humidity, not relative humidity. `PN` is mean
-sea-level pressure, not surface pressure.
+Select the pressure levels listed above. `HU` is specific humidity. `PN` is mean sea-level pressure.
 
-The `*_model_levels` names are aliases for the fixed-height fields listed above, not native hybrid model levels.
-These fields retain `source_height_above_ground_m` and have axes `time`, `rlat`, `rlon`. Hybrid coordinates and
-coefficients are not generated. Regional selection, wind rotation, spatial interpolation, normalization and
-model inference are outside the RDPS converter's scope.
+The `*_model_levels` names are aliases for the fixed-height fields listed above.
+These fields retain `source_height_above_ground_m` and have axes `time`, `rlat`, `rlon`.
 
-`PR` and `PC` remain cycle-cumulative, not precipitation rates. At T+00 they are zero by definition. ECCC does
-not publish their GRIB files at that lead. The ECCC total-precipitation parameter can decode with `unknown`
+`PR` and `PC` are cycle-cumulative. At T+00 they are initialized to zero.
+The ECCC total-precipitation parameter can decode with `unknown`
 units in ecCodes. Its centre and GRIB identifiers are checked explicitly before conversion from water-equivalent
 kg per square metre to metres.
 
@@ -78,10 +87,25 @@ Docker must be installed separately and running for container execution.
 Node.js must be available on the host for CWL's filename expression.
 
 ```sh
-docker build -t eccc-datamart-sync:local .
-docker run --rm -v /data:/data eccc-datamart-sync:local \
-  eccc-convert --product rdps --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
-cwltool convert-rdps.cwl --input_dir /data/grib --cycle 2026120212 --lead 1
+docker build \
+  -t eccc-datamart-sync:local \
+  .
+
+docker run \
+  --rm \
+  -v /data:/data \
+  eccc-datamart-sync:local \
+  eccc-convert \
+  --product rdps \
+  --input-dir /data/grib \
+  --output /data/2026120212_001.nc \
+  --cycle 2026120212 \
+  --lead 1
+
+cwltool convert-rdps.cwl \
+  --input_dir /data/grib \
+  --cycle 2026120212 \
+  --lead 1
 ```
 
 The CWL tool passes `--product rdps` and the input directory, cycle and lead to `eccc-convert`, and returns
@@ -92,7 +116,7 @@ Its input documentation describes the same cycle and lead restrictions as the CL
 The `docker-build-test.yml` workflow runs converter tests and lint checks before building the image for relevant
 pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
 Manual runs publish the commit tag and update `latest` only
-when run against `master`. Pull requests do not publish images.
+when run against `master`. Pull requests build images locally in the workflow.
 Publishing requires GHCR package write permissions.
 
 On rootless Docker installations whose user namespace cannot map the host UID, use CWL's `--no-match-user`
