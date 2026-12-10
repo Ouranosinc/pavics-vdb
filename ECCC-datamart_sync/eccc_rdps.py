@@ -1,19 +1,20 @@
 """Convert one deterministic RDPS valid time without regridding."""
 
 import argparse
+import os
+import tempfile
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
-import os
-import tempfile
 
 import eccodes
 import numpy as np
 import xarray as xr
 
 UTC = timezone.utc
+MAX_LEAD = 84
 
 
 @dataclass(frozen=True)
@@ -75,8 +76,8 @@ def required_fields(lead: int) -> tuple[Field, ...]:
     """
     Exclude unpublished precipitation accumulations at initialization.
     """
-    if not 0 <= lead <= 84:
-        raise ValueError("RDPS lead must be between 0 and 84 hours")
+    if not 0 <= lead <= MAX_LEAD:
+        raise ValueError(f"RDPS lead must be between 0 and {MAX_LEAD} hours")
     return tuple(field for field in FIELDS if lead != 0 or field.name not in ("PR", "PC"))
 
 
@@ -84,6 +85,8 @@ def parse_cycle(value: str) -> datetime:
     """
     Parse a UTC cycle initialization.
     """
+    if len(value) != 10 or not value.isascii() or not value.isdigit():
+        raise ValueError("RDPS initialization must use YYYYMMDDHH")
     cycle = datetime.strptime(value, "%Y%m%d%H").replace(tzinfo=UTC)
     if cycle.hour % 6:
         raise ValueError("RDPS initialization must be 00, 06, 12 or 18 UTC")
@@ -289,19 +292,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         type=Path,
         help="Destination NetCDF file combining the selected cycle/lead's variables",
     )
-    parser.add_argument("--cycle", required=True, type=parse_cycle, help="YYYYMMDDHH in UTC")
-    parser.add_argument("--lead", required=True, type=int, help="Forecast hours after initialization (0 to 84)")
-
-
-def main(argv: list[str] | None = None) -> None:
-    """
-    Convert a downloaded RDPS snapshot from the command line.
-    """
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_arguments(parser)
-    args = parser.parse_args(argv)
-    convert_rdps(args.input_dir, args.output, args.cycle, args.lead)
-
-
-if __name__ == "__main__":
-    main()
+    parser.add_argument(
+        "--cycle", required=True, type=parse_cycle, help="UTC initialization YYYYMMDDHH, at 00, 06, 12 or 18"
+    )
+    parser.add_argument(
+        "--lead",
+        required=True,
+        type=int,
+        choices=range(MAX_LEAD + 1),
+        metavar="HOURS",
+        help=f"Forecast hours after initialization, from 0 through {MAX_LEAD} inclusive",
+    )

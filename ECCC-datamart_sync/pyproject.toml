@@ -24,13 +24,19 @@ cwl = ["cwltool>=3.1"]
 test = ["pytest>=8", "ruff>=0.8"]
 
 [project.scripts]
-eccc-rdps-convert = "eccc_rdps:main"
+eccc-convert = "convert_grib2_to_nc:cli"
 
 [tool.setuptools]
-py-modules = ["eccc_rdps"]
+py-modules = ["convert_grib2_to_nc", "eccc_rdps"]
+
+[tool.setuptools.data-files]
+"share/eccc-datamart-sync" = ["convert_grib2_to_nc.conf"]
 
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.lint]
+extend-select = ["I"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["../tests/test_rdps.py"]

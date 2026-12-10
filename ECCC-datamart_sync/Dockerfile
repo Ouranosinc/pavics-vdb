@@ -7,4 +7,4 @@ WORKDIR /opt/eccc-datamart-sync
 COPY pyproject.toml README.md eccc_rdps.py convert_grib2_to_nc.py convert_grib2_to_nc.conf ./
 RUN pip install --no-cache-dir .
 
-CMD ["eccc-rdps-convert"]
+CMD ["eccc-convert"]

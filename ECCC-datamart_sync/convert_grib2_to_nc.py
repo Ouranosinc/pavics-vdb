@@ -1,6 +1,7 @@
 import argparse
 import datetime
 from importlib import import_module
+from importlib.metadata import files as distribution_files
 import itertools as it
 import multiprocessing as mp
 import os
@@ -18,12 +19,32 @@ from dask.diagnostics import ProgressBar
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
 
+
+def _configuration_path() -> Path:
+    """
+    Resolve GEPS defaults from a source checkout or installed package data.
+    """
+    local = Path(__file__).with_name("convert_grib2_to_nc.conf")
+    if local.is_file():
+        return local
+    entries = distribution_files("eccc-datamart-sync")
+    if entries is None:
+        raise FileNotFoundError("Missing installed GEPS configuration metadata")
+    matches = [entry for entry in entries if entry.name == local.name]
+    if len(matches) != 1:
+        raise FileNotFoundError("Expected exactly one installed GEPS configuration file")
+    installed = Path(matches[0].locate())
+    if not installed.is_file():
+        raise FileNotFoundError(installed)
+    return installed
+
+
 # Default values set in `convert_grib2_to_nc.conf`.
 CONVERT_GRIB2_TO_NC_INPATH_DEFAULT = ""
 CONVERT_GRIB2_TO_NC_OUTPATH_DEFAULT = ""
 CONVERT_GRIB2_TO_NC_THREDDSPATH_DEFAULT = ""
 
-exec(open(f"{dir_path}/convert_grib2_to_nc.conf").read())
+exec(_configuration_path().read_text())
 
 # inpath, outpath and threddspath dupes with run_convert_grib2_to_nc script.
 jobs = dict(GEPS=dict(inpath=Path(os.environ.get(
@@ -394,7 +415,3 @@ def cli(argv: Optional[List[str]] = None) -> None:
         epilog="Select a product before --help to display its arguments.",
     )
     PRODUCT_HANDLERS[selected.product](parser, argv)
-
-
-if __name__ == '__main__':
-    cli()

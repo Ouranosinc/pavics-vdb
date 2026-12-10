@@ -1,8 +1,7 @@
 # ECCC datamart conversion
 
-Tools for converting ECCC datamart GRIB2 data to NetCDF. `convert_grib2_to_nc.py` selects
-the GEPS or RDPS workflow with `--product`. `eccc-rdps-convert` converts one deterministic RDPS initialization
-and lead into one NetCDF on its native grid.
+Tools for converting ECCC datamart GRIB2 data to NetCDF. `eccc-convert` selects the GEPS or RDPS
+workflow with `--product`.
 
 ## Installation and invocation
 
@@ -12,31 +11,22 @@ From this directory, in the intended environment:
 python -m pip install .
 ```
 
-### Choosing a command
-
-Use the installed `eccc-rdps-convert` command for RDPS-only jobs. Docker and CWL also use this entry point.
-It needs no product selector because its command name already identifies RDPS:
+`eccc-convert` is the conversion entry point for local execution, Docker and CWL.
+Its `--product` option selects a workflow, not a file encoding:
 
 ```sh
-eccc-rdps-convert --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
-```
-
-Use the shared repository script to select between GEPS and RDPS. Its `--product` option selects a workflow,
-not a file encoding:
-
-```sh
-python convert_grib2_to_nc.py --product geps
-python convert_grib2_to_nc.py --product rdps --input-dir /data/grib \
+eccc-convert --product geps
+eccc-convert --product rdps --input-dir /data/grib \
   --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
 ```
 
-The two RDPS invocations are alternatives, not successive steps. Both use `eccc_rdps.add_arguments()` and
-call `eccc_rdps.convert_rdps()`, producing the same output for the same arguments. The dedicated command is
-a packaging convenience, not a technical requirement or a separate converter. Run either RDPS command, not both.
-
 GEPS runs a download and ensemble batch workflow configured through `convert_grib2_to_nc.conf` and environment
 variables. It is also the default when `--product` is omitted. RDPS converts a local snapshot.
-`--product rdps --help` displays its arguments. Product handlers are registered in `PRODUCT_HANDLERS`.
+`eccc-convert --product rdps --help` displays its arguments.
+`convert_grib2_to_nc.cli()` dispatches products through `PRODUCT_HANDLERS`.
+`eccc_rdps` defines the RDPS arguments and conversion API, not a separate CLI.
+RDPS cycles use exactly ten digits `YYYYMMDDHH`, with a valid date and UTC hour 00, 06, 12 or 18.
+Leads are integer hours from 0 through 84 inclusive. The valid time is the cycle plus the lead.
 
 The input directory must contain the selected ECCC `RLatLon0.09` GRIB2 files for that initialization and lead.
 Each GRIB2 file supplies a variable or pressure level. `--output` names the single NetCDF combining those
@@ -87,17 +77,19 @@ python -m pip install ".[cwl]"
 Docker must be installed separately and running for container execution.
 
 ```sh
-docker build -t eccc-rdps-converter:local .
-docker run --rm -v /data:/data eccc-rdps-converter:local \
-  eccc-rdps-convert --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
+docker build -t eccc-datamart-sync:local .
+docker run --rm -v /data:/data eccc-datamart-sync:local \
+  eccc-convert --product rdps --input-dir /data/grib --output /data/2026120212_001.nc --cycle 2026120212 --lead 1
 cwltool convert-rdps.cwl --input_dir /data/grib --cycle 2026120212 --lead 1
 ```
 
-The CWL tool stages a directory of downloaded GRIB files and returns `rdps.nc`. It references
+The CWL tool passes `--product rdps` and the input directory, cycle and lead to `eccc-convert`, and returns
+`rdps.nc`. Its input documentation describes the same cycle and lead restrictions as the CLI. It references
 `ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest`.
 
-The image workflow builds and runs converter tests for relevant pull requests. Pushes to `master` publish
-the full commit-hash tag and update `latest`. Manual runs publish the commit tag and update `latest` only
+The Docker build-test workflow runs converter tests and lint checks before building the image for relevant
+pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
+Manual runs publish the commit tag and update `latest` only
 when run against `master`. Pull requests do not publish images.
 Publishing requires GHCR package write permissions.
 

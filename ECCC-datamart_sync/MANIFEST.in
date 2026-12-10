@@ -1,1 +1,0 @@
-include convert_grib2_to_nc.py convert_grib2_to_nc.conf Dockerfile convert-rdps.cwl

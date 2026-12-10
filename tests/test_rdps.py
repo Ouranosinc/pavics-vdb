@@ -1,11 +1,11 @@
 """Tests for native-grid deterministic RDPS conversion."""
 
 import argparse
+import runpy
+import sys
 from datetime import datetime
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-import runpy
-import sys
 from types import ModuleType
 from unittest.mock import Mock
 
@@ -13,7 +13,6 @@ import eccodes
 import numpy as np
 import pytest
 import xarray as xr
-
 from eccc_rdps import FIELDS, Field, convert_rdps, parse_cycle, required_fields, validate_dataset
 
 PARAMETERS = {
@@ -38,7 +37,7 @@ def test_legacy_geps_import_does_not_require_rdps(monkeypatch: pytest.MonkeyPatc
     """
     monkeypatch.setattr(sys, "argv", ["convert_grib2_to_nc.py"])
     monkeypatch.setitem(sys.modules, "eccc_rdps", None)
-    script = Path(__file__).resolve().parents[1] / "convert_grib2_to_nc.py"
+    script = Path(__file__).resolve().parents[1] / "ECCC-datamart_sync" / "convert_grib2_to_nc.py"
     namespace = runpy.run_path(str(script), run_name="legacy_import")
     assert "main" in namespace
     assert "rdps_main" not in namespace
@@ -49,7 +48,7 @@ def shared_converter() -> ModuleType:
     """
     Load the shared script without starting its scheduled workflow.
     """
-    script = Path(__file__).resolve().parents[1] / "convert_grib2_to_nc.py"
+    script = Path(__file__).resolve().parents[1] / "ECCC-datamart_sync" / "convert_grib2_to_nc.py"
     spec = spec_from_file_location("shared_converter", script)
     assert spec is not None and spec.loader is not None
     module = module_from_spec(spec)
@@ -72,8 +71,9 @@ def test_shared_geps_dispatch(
 
 
 @pytest.mark.parametrize(["selection"], [(["--product", "rdps"],), (["--product=RDPS"],)])
+@pytest.mark.parametrize(["lead"], [(0,), (7,), (84,)])
 def test_shared_rdps_dispatch(
-    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, selection: list[str]
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, selection: list[str], lead: int
 ) -> None:
     """
     Tests RDPS-specific argument parsing and conversion dispatch without entering the GEPS workflow.
@@ -93,10 +93,10 @@ def test_shared_rdps_dispatch(
             "--cycle",
             "2026120206",
             "--lead",
-            "7",
+            str(lead),
         ]
     )
-    convert.assert_called_once_with(source, output, parse_cycle("2026120206"), 7)
+    convert.assert_called_once_with(source, output, parse_cycle("2026120206"), lead)
     geps.assert_not_called()
 
 
@@ -152,6 +152,66 @@ def test_shared_product_registration(shared_converter: ModuleType, monkeypatch: 
     monkeypatch.setitem(shared_converter.PRODUCT_HANDLERS, "extra", handler)
     shared_converter.cli(["--product", "extra", "--example", "selected"])
     assert received == ["selected"]
+
+
+def test_installed_geps_configuration(
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """
+    Tests resolution of packaged GEPS defaults when no configuration is beside the installed module.
+    """
+    configuration = tmp_path / "installed" / "convert_grib2_to_nc.conf"
+    configuration.parent.mkdir()
+    configuration.write_text('CONVERT_GRIB2_TO_NC_INPATH_DEFAULT = "/data/grib"\n')
+    entry = Mock()
+    entry.name = configuration.name
+    entry.locate.return_value = configuration
+    monkeypatch.setattr(shared_converter, "__file__", str(tmp_path / "convert_grib2_to_nc.py"))
+    monkeypatch.setattr(shared_converter, "distribution_files", Mock(return_value=[entry]))
+    assert shared_converter._configuration_path() == configuration
+
+
+@pytest.mark.parametrize(["entry_count"], [(None,), (0,), (1,), (2,)])
+def test_missing_installed_geps_configuration(
+    shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, entry_count: int | None
+) -> None:
+    """
+    Tests explicit failure for missing, ambiguous or unavailable installed GEPS configuration files.
+    """
+    entry = Mock()
+    entry.name = "convert_grib2_to_nc.conf"
+    entry.locate.return_value = tmp_path / "installed" / entry.name
+    entries = None if entry_count is None else [entry] * entry_count
+    monkeypatch.setattr(shared_converter, "__file__", str(tmp_path / "convert_grib2_to_nc.py"))
+    monkeypatch.setattr(shared_converter, "distribution_files", Mock(return_value=entries))
+    with pytest.raises(FileNotFoundError):
+        shared_converter._configuration_path()
+
+
+@pytest.mark.parametrize(["lead"], [("-1",), ("85",), ("bad",)])
+def test_shared_invalid_rdps_lead(shared_converter: ModuleType, monkeypatch: pytest.MonkeyPatch, lead: str) -> None:
+    """
+    Tests rejection of out-of-range and non-integer RDPS leads before conversion starts.
+    """
+    convert = Mock()
+    monkeypatch.setattr("eccc_rdps.convert_rdps", convert)
+    with pytest.raises(SystemExit) as exc:
+        shared_converter.cli(
+            [
+                "--product",
+                "rdps",
+                "--input-dir",
+                "grib",
+                "--output",
+                "snapshot.nc",
+                "--cycle",
+                "2026120206",
+                "--lead",
+                lead,
+            ]
+        )
+    assert exc.value.code == 2
+    convert.assert_not_called()
 
 
 def write_grib(directory: Path, field: Field, cycle: datetime, lead: int) -> Path:
@@ -244,7 +304,7 @@ def test_bad_identity_does_not_replace_output(tmp_path: Path) -> None:
     assert output.read_bytes() == b"previous output"
 
 
-@pytest.mark.parametrize(["value"], [("2026120203",), ("not-a-date",)])
+@pytest.mark.parametrize(["value"], [("2026120203",), ("not-a-date",), ("202612026",), ("20261202060",)])
 def test_invalid_cycle(value: str) -> None:
     """
     Tests rejection of non-cycle and malformed initialization values.
