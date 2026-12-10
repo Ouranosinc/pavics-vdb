@@ -55,3 +55,13 @@ jobs:
           tags: |
             ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:${{ github.sha }}
             ${{ github.ref == 'refs/heads/master' && 'ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest' || '' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Pull and test published image through CWL
+        if: github.event_name != 'pull_request'
+        env:
+          ECCC_TEST_IMAGE: ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:${{ github.sha }}
+        run: |
+          docker pull "$ECCC_TEST_IMAGE"
+          python -m pytest tests/test_rdps.py -k test_cwl_selected_snapshot_output

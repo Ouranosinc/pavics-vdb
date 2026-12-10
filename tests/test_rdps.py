@@ -297,7 +297,7 @@ def test_cwl_selected_snapshot_output(tmp_path: Path, lead: int) -> None:
     """
     Tests that CWL converts the selected snapshot and collects its cycle-and-lead filename.
 
-    Run the installed converter locally with the container requirement treated as a hint.
+    Use the published image when ``ECCC_TEST_IMAGE`` is set, or the installed converter locally.
     """
     cycle = parse_cycle("2026120206")
     source = tmp_path / "grib"
@@ -306,14 +306,18 @@ def test_cwl_selected_snapshot_output(tmp_path: Path, lead: int) -> None:
         write_grib(source, field, cycle, lead)
     tool = Path(__file__).resolve().parents[1] / "ECCC-datamart_sync" / "convert-rdps.cwl"
     document = YAML(typ="safe").load(tool.read_text())
-    document["hints"] = {"DockerRequirement": document["requirements"].pop("DockerRequirement")}
+    image = os.environ.get("ECCC_TEST_IMAGE")
+    if image:
+        document["requirements"]["DockerRequirement"]["dockerPull"] = image
+    else:
+        document["hints"] = {"DockerRequirement": document["requirements"].pop("DockerRequirement")}
     local_tool = tmp_path / "convert-rdps.cwl"
     local_tool.write_text(json.dumps(document))
     output_dir = tmp_path / "output"
     result = subprocess.run(
         [
             str(Path(sys.executable).with_name("cwltool")),
-            "--no-container",
+            *([] if image else ["--no-container"]),
             "--outdir",
             str(output_dir),
             str(local_tool),

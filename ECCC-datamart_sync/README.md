@@ -119,6 +119,12 @@ Manual runs publish the commit tag and update `latest` only
 when run against `master`. Pull requests build images locally in the workflow.
 Publishing requires GHCR package write permissions.
 
+Published images are pulled and exercised through CWL in the publishing workflow.
+Commit-hash tags identify individual builds. The `latest` tag tracks published builds from `master`.
+Anonymous pulls require Public visibility in the
+[GHCR package settings](https://github.com/orgs/Ouranosinc/packages/container/pavics-vdb-eccc-datamart-sync/settings).
+Private images require a Docker login with package read access before running CWL.
+
 On rootless Docker installations whose user namespace cannot map the host UID, use CWL's `--no-match-user`
 option. The container then uses the rootless runtime's default mapped user. For rootful Docker, add
 `--user "$(id -u):$(id -g)"` to direct `docker run` commands to avoid root-owned output files.
