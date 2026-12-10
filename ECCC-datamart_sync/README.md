@@ -5,7 +5,7 @@ workflow with `--product`.
 
 ## Installation and invocation
 
-From this directory, in the intended environment:
+Use Python 3.12 or newer. From this directory, in the intended environment:
 
 ```sh
 python -m pip install .
@@ -75,6 +75,7 @@ python -m pip install ".[cwl]"
 ```
 
 Docker must be installed separately and running for container execution.
+Node.js must be available on the host for CWL's filename expression.
 
 ```sh
 docker build -t eccc-datamart-sync:local .
@@ -84,10 +85,11 @@ cwltool convert-rdps.cwl --input_dir /data/grib --cycle 2026120212 --lead 1
 ```
 
 The CWL tool passes `--product rdps` and the input directory, cycle and lead to `eccc-convert`, and returns
-`rdps.nc`. Its input documentation describes the same cycle and lead restrictions as the CLI. It references
+`YYYYMMDDHH_LLL.nc`, using the selected cycle and a three-digit lead. The example produces `2026120212_001.nc`.
+Its input documentation describes the same cycle and lead restrictions as the CLI. It references
 `ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest`.
 
-The Docker build-test workflow runs converter tests and lint checks before building the image for relevant
+The `docker-build-test.yml` workflow runs converter tests and lint checks before building the image for relevant
 pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
 Manual runs publish the commit tag and update `latest` only
 when run against `master`. Pull requests do not publish images.

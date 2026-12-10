@@ -1,7 +1,10 @@
 """Tests for native-grid deterministic RDPS conversion."""
 
 import argparse
+import json
+import os
 import runpy
+import subprocess
 import sys
 from datetime import datetime
 from importlib.util import module_from_spec, spec_from_file_location
@@ -14,6 +17,7 @@ import numpy as np
 import pytest
 import xarray as xr
 from eccc_rdps import FIELDS, Field, convert_rdps, parse_cycle, required_fields, validate_dataset
+from ruamel.yaml import YAML
 
 PARAMETERS = {
     "TT_model_levels": 167,
@@ -286,6 +290,49 @@ def test_convert_deterministic_snapshot(tmp_path: Path, lead: int) -> None:
         assert ds.UU_model_levels.attrs["source_height_above_ground_m"] == 10
         assert "level" not in ds and "a" not in ds and "b" not in ds
         assert ds.PR.attrs["accumulation_start"] == cycle.isoformat()
+
+
+@pytest.mark.parametrize(["lead"], [(0,), (84,)])
+def test_cwl_selected_snapshot_output(tmp_path: Path, lead: int) -> None:
+    """
+    Tests that CWL converts the selected snapshot and collects its cycle-and-lead filename.
+
+    Run the installed converter locally with the container requirement treated as a hint.
+    """
+    cycle = parse_cycle("2026120206")
+    source = tmp_path / "grib"
+    source.mkdir()
+    for field in required_fields(lead):
+        write_grib(source, field, cycle, lead)
+    tool = Path(__file__).resolve().parents[1] / "ECCC-datamart_sync" / "convert-rdps.cwl"
+    document = YAML(typ="safe").load(tool.read_text())
+    document["hints"] = {"DockerRequirement": document["requirements"].pop("DockerRequirement")}
+    local_tool = tmp_path / "convert-rdps.cwl"
+    local_tool.write_text(json.dumps(document))
+    output_dir = tmp_path / "output"
+    result = subprocess.run(
+        [
+            str(Path(sys.executable).with_name("cwltool")),
+            "--no-container",
+            "--outdir",
+            str(output_dir),
+            str(local_tool),
+            "--input_dir",
+            str(source),
+            "--cycle",
+            "2026120206",
+            "--lead",
+            str(lead),
+        ],
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"},
+    )
+    expected = f"2026120206_{lead:03d}.nc"
+    assert json.loads(result.stdout)["netcdf"]["basename"] == expected
+    with xr.open_dataset(output_dir / expected, decode_timedelta=False) as ds:
+        validate_dataset(ds, cycle, lead)
 
 
 def test_bad_identity_does_not_replace_output(tmp_path: Path) -> None:

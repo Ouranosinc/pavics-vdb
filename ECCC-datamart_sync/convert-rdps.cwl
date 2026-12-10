@@ -5,7 +5,9 @@ doc: >-
   Convert one RDPS initialization and forecast lead with eccc-convert --product rdps.
   The valid time is the UTC initialization plus the lead in hours.
   The CLI checks the cycle format and lead range before conversion.
+  The output is YYYYMMDDHH_LLL.nc, with the selected cycle and a three-digit lead.
 requirements:
+  InlineJavascriptRequirement: {}
   DockerRequirement:
     dockerPull: ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest
   ResourceRequirement:
@@ -35,9 +37,13 @@ inputs:
       A lead of 0 selects the initialization time and 84 selects 3.5 days later.
     inputBinding:
       prefix: --lead
-arguments: [--product, rdps, --output, rdps.nc]
+arguments:
+  - --product
+  - rdps
+  - prefix: --output
+    valueFrom: &snapshot_name $(inputs.cycle + "_" + ("000" + inputs.lead).slice(-3) + ".nc")
 outputs:
   netcdf:
     type: File
     outputBinding:
-      glob: rdps.nc
+      glob: *snapshot_name

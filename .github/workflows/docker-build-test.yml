@@ -1,4 +1,4 @@
-name: Docker build-test (ECCC datamart)
+name: Docker build-test
 
 on:
   push:
@@ -6,12 +6,12 @@ on:
     paths:
       - ECCC-datamart_sync/**
       - tests/test_rdps.py
-      - .github/workflows/eccc-datamart-image.yml
+      - .github/workflows/docker-build-test.yml
   pull_request:
     paths:
       - ECCC-datamart_sync/**
       - tests/test_rdps.py
-      - .github/workflows/eccc-datamart-image.yml
+      - .github/workflows/docker-build-test.yml
   workflow_dispatch:
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install converter and test dependencies
@@ -41,14 +41,14 @@ jobs:
         run: >-
           ruff check --config ECCC-datamart_sync/pyproject.toml
           ECCC-datamart_sync/eccc_rdps.py tests/test_rdps.py
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ECCC-datamart_sync
           push: ${{ github.event_name != 'pull_request' }}
