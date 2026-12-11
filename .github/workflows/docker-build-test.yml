@@ -21,9 +21,8 @@ jobs:
   build-test:
     name: Test converter and build Docker image
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    env:
+      IMAGE_NAME: docker.io/ouranosinc/pavics-vdb-eccc-datamart-sync
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,23 +44,23 @@ jobs:
       - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
           context: ECCC-datamart_sync
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:${{ github.sha }}
-            ${{ github.ref == 'refs/heads/master' && 'ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest' || '' }}
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/master' && format('{0}:latest', env.IMAGE_NAME) || '' }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
       - name: Pull and test published image through CWL
         if: github.event_name != 'pull_request'
         env:
-          ECCC_TEST_IMAGE: ghcr.io/ouranosinc/pavics-vdb-eccc-datamart-sync:${{ github.sha }}
+          ECCC_TEST_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: |
           docker pull "$ECCC_TEST_IMAGE"
           python -m pytest tests/test_rdps.py -k test_cwl_selected_snapshot_output
