@@ -1,10 +1,10 @@
 # Releases
 
 Prepare releases from a clean checkout of `master`.
-Install the release tools from the repository root:
+Install the development tools from the repository root:
 
 ```sh
-python -m pip install ".[release]"
+python -m pip install ".[dev]"
 ```
 
 Preview a version bump:
