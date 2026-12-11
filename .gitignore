@@ -1,4 +1,14 @@
 .ipynb_checkpoints/
+.pytest_cache/
+__pycache__/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+.venv/
+*.py[cod]
 .idea/
 catalog/__pycache__/
 catalog/intake_ingestion/__pycache__/
