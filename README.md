@@ -8,3 +8,7 @@ attributes to ensure consistency, compliance with conventions and facilitate sea
 ## Dataset tools
 
 - [ECCC datamart](ECCC-datamart_sync/README.md): installation, conversion, Docker and RDPS CWL usage.
+
+## Releases
+
+See the [release instructions](docker/README.md).
