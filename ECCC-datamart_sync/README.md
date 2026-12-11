@@ -109,10 +109,13 @@ cwltool ECCC-datamart_sync/convert-rdps.cwl \
   --lead 1
 ```
 
-The CWL tool passes `--product rdps` and the input directory, cycle and lead to `eccc-convert`, and returns
-`YYYYMMDDHH_LLL.nc`, using the selected cycle and a three-digit lead. The example produces `2026120212_001.nc`.
-Its input documentation describes the same cycle and lead restrictions as the CLI. It references
-`docker.io/pavics/pavics-vdb:latest`.
+The CWL tool invokes `eccc-convert` with `--product rdps`,
+passing the input directory, cycle and lead.
+It returns a file named `YYYYMMDDHH_LLL.nc`,
+using the selected cycle and a three-digit lead.
+The example produces `2026120212_001.nc`.
+Its input documentation describes the same cycle and lead restrictions as the CLI.
+The container image is `docker.io/pavics/pavics-vdb:latest`.
 
 The `docker-build-test.yml` workflow runs converter tests and lint checks before building the image for relevant
 pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
