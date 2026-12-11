@@ -115,7 +115,7 @@ It returns a file named `YYYYMMDDHH_LLL.nc`,
 using the selected cycle and a three-digit lead.
 The example produces `2026120212_001.nc`.
 Its input documentation describes the same cycle and lead restrictions as the CLI.
-The container image is `docker.io/pavics/pavics-vdb:v0.0.0`.
+The container image is `docker.io/pavics/pavics-vdb:v0.1.0`.
 
 The `docker-build-test.yml` workflow runs converter tests and lint checks,
 then builds the repository image.
