@@ -5,10 +5,10 @@ workflow with `--product`.
 
 ## Installation and invocation
 
-From this directory, in the intended environment:
+From the repository root, in the intended environment:
 
 ```sh
-python -m pip install .
+python -m pip install ".[eccc-datamart-sync]"
 ```
 
 `eccc-convert` is the conversion entry point for local execution, Docker and CWL.
@@ -80,7 +80,7 @@ kg per square metre to metres.
 Install the optional CWL runner on the host:
 
 ```sh
-python -m pip install ".[cwl]"
+python -m pip install ".[eccc-datamart-sync,cwl]"
 ```
 
 Docker must be installed separately and running for container execution.
@@ -88,13 +88,14 @@ Node.js must be available on the host for CWL's filename expression.
 
 ```sh
 docker build \
-  -t eccc-datamart-sync:local \
+  -f docker/Dockerfile \
+  -t pavics-vdb:local \
   .
 
 docker run \
   --rm \
   -v /data:/data \
-  eccc-datamart-sync:local \
+  pavics-vdb:local \
   eccc-convert \
   --product rdps \
   --input-dir /data/grib \
@@ -102,7 +103,7 @@ docker run \
   --cycle 2026120212 \
   --lead 1
 
-cwltool convert-rdps.cwl \
+cwltool ECCC-datamart_sync/convert-rdps.cwl \
   --input_dir /data/grib \
   --cycle 2026120212 \
   --lead 1
@@ -111,19 +112,19 @@ cwltool convert-rdps.cwl \
 The CWL tool passes `--product rdps` and the input directory, cycle and lead to `eccc-convert`, and returns
 `YYYYMMDDHH_LLL.nc`, using the selected cycle and a three-digit lead. The example produces `2026120212_001.nc`.
 Its input documentation describes the same cycle and lead restrictions as the CLI. It references
-`docker.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest`.
+`docker.io/pavics/pavics-vdb:latest`.
 
 The `docker-build-test.yml` workflow runs converter tests and lint checks before building the image for relevant
 pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
 Manual runs publish the commit tag and update `latest` only
 when run against `master`. Pull requests build images locally in the workflow.
 Publishing authenticates to Docker Hub with the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
-The token requires write access to the `ouranosinc/pavics-vdb-eccc-datamart-sync` Docker Hub repository.
+The token requires write access to the `pavics/pavics-vdb` Docker Hub repository.
 
 Published images are pulled and exercised through CWL in the publishing workflow.
 Commit-hash tags identify individual builds. The `latest` tag tracks published builds from `master`.
 Anonymous pulls require a public
-[Docker Hub repository](https://hub.docker.com/r/ouranosinc/pavics-vdb-eccc-datamart-sync).
+[Docker Hub repository](https://hub.docker.com/r/pavics/pavics-vdb).
 Private images require a Docker Hub login with read access before running CWL.
 
 On rootless Docker installations whose user namespace cannot map the host UID, use CWL's `--no-match-user`

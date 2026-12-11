@@ -9,7 +9,7 @@ doc: >-
 requirements:
   InlineJavascriptRequirement: {}
   DockerRequirement:
-    dockerPull: docker.io/ouranosinc/pavics-vdb-eccc-datamart-sync:latest
+    dockerPull: docker.io/pavics/pavics-vdb:latest
   ResourceRequirement:
     coresMin: 1
     ramMin: 1536

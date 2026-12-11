@@ -27,7 +27,7 @@ def _configuration_path() -> Path:
     local = Path(__file__).with_name("convert_grib2_to_nc.conf")
     if local.is_file():
         return local
-    entries = distribution_files("eccc-datamart-sync")
+    entries = distribution_files("pavics-vdb")
     if entries is None:
         raise FileNotFoundError("Missing installed GEPS configuration metadata")
     matches = [entry for entry in entries if entry.name == local.name]
