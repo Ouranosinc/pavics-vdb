@@ -38,7 +38,7 @@ CI publishes `latest` from `master` and the matching versioned image from the Gi
 Versioned image references use this format:
 
 ```sh
-docker pull docker.io/pavics/pavics-vdb:v0.1.0
+docker pull docker.io/pavics/pavics-vdb:v0.0.0
 ```
 
 Dataset-specific conversion and CWL instructions are in the

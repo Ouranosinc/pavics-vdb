@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-LABEL org.opencontainers.image.version="0.1.0"
+LABEL org.opencontainers.image.version="0.0.0"
 LABEL org.opencontainers.image.authors="Francis Charette-Migneault <francis.charette-migneault@luqia.ca>" \
       org.opencontainers.image.title="PAVICS Virtual Database" \
       org.opencontainers.image.description="PAVICS virtual database and climate dataset tools" \
