@@ -23,7 +23,7 @@ eccc-datamart-sync = [
 
 cwl = ["cwltool>=3.3.20261106131234"]
 dev = ["bump-my-version>=1.8.7"]
-test = ["pytest>=9.2.0", "ruff>=0.17.6", "cwltool>=3.3.20261106131234"]
+test = ["pavics-vdb[cwl]", "pytest>=9.2.0", "ruff>=0.17.6"]
 
 [project.scripts]
 eccc-convert = "convert_grib2_to_nc:cli"
