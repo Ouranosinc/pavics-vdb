@@ -117,15 +117,16 @@ The example produces `2026120212_001.nc`.
 Its input documentation describes the same cycle and lead restrictions as the CLI.
 The container image is `docker.io/pavics/pavics-vdb:latest`.
 
-The `docker-build-test.yml` workflow runs converter tests and lint checks before building the image for relevant
-pull requests. Pushes to `master` publish the full commit-hash tag and update `latest`.
-Manual runs publish the commit tag and update `latest` only
-when run against `master`. Pull requests build images locally in the workflow.
+The `docker-build-test.yml` workflow runs converter tests and lint checks,
+then builds the repository image.
+Pushes to `master` update the rolling `latest` image.
+Git tag pushes publish a release image named after the Git tag.
+Manual runs publish the corresponding image when selecting `master` or a Git tag.
+Pull requests and manual runs on other branches build images locally in the workflow.
 Publishing authenticates to Docker Hub with the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 The token requires write access to the `pavics/pavics-vdb` Docker Hub repository.
 
 Published images are pulled and exercised through CWL in the publishing workflow.
-Commit-hash tags identify individual builds. The `latest` tag tracks published builds from `master`.
 Anonymous pulls require a public
 [Docker Hub repository](https://hub.docker.com/r/pavics/pavics-vdb).
 Private images require a Docker Hub login with read access before running CWL.
