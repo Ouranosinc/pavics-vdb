@@ -415,3 +415,7 @@ def cli(argv: Optional[List[str]] = None) -> None:
         epilog="Select a product before --help to display its arguments.",
     )
     PRODUCT_HANDLERS[selected.product](parser, argv)
+
+
+if __name__ == "__main__":
+    cli()

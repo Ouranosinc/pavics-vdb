@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import runpy
+import shlex
 import subprocess
 import sys
 from datetime import datetime
@@ -116,6 +117,20 @@ def test_shared_product_help(shared_converter: ModuleType, capsys: pytest.Captur
     assert "--product" in help_text
     assert ("--input-dir" in help_text) == (product == "rdps")
     assert ("--output" in help_text) == (product == "rdps")
+
+
+def test_external_launcher_command(shared_converter: ModuleType) -> None:
+    """
+    Tests that the configured launcher executes the shared CLI from a mounted checkout.
+    """
+    command = shlex.split(shared_converter.LAUNCH_CONTAINER_COMMAND)
+    command[0] = sys.executable
+    workdir = Path(shared_converter.__file__).parent / shared_converter.LAUNCH_CONTAINER_RO_WORKDIR
+    result = subprocess.run(
+        [*command, "--help"], cwd=workdir, check=True, capture_output=True, text=True
+    )
+    assert "--product" in result.stdout
+    assert "--input-dir" not in result.stdout
 
 
 @pytest.mark.parametrize(
