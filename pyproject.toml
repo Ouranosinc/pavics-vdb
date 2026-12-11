@@ -61,3 +61,13 @@ replace = 'LABEL org.opencontainers.image.version="{new_version}"'
 filename = "docker/README.md"
 search = "docker.io/pavics/pavics-vdb:v{current_version}"
 replace = "docker.io/pavics/pavics-vdb:v{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "ECCC-datamart_sync/convert-rdps.cwl"
+search = "docker.io/pavics/pavics-vdb:v{current_version}"
+replace = "docker.io/pavics/pavics-vdb:v{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "ECCC-datamart_sync/README.md"
+search = "docker.io/pavics/pavics-vdb:v{current_version}"
+replace = "docker.io/pavics/pavics-vdb:v{new_version}"

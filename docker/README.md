@@ -22,7 +22,7 @@ bump-my-version bump minor
 ```
 
 The configuration reads the current version from `project.version` in `pyproject.toml`.
-It updates the package version, Docker version label and release image references in this document,
+It updates the package version, Docker version label and release image references in CWL and documentation,
 then commits the changes and creates an annotated `v<version>` Git tag.
 
 Push the release commit and its tag:
