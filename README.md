@@ -12,3 +12,7 @@ attributes to ensure consistency, compliance with conventions and facilitate sea
 ## Releases
 
 See the [release instructions](docker/README.md).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "PAVICS virtual database and climate dataset tools"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 
 [project.optional-dependencies]
 eccc-datamart-sync = [
