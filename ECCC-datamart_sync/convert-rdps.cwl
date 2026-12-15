@@ -9,7 +9,7 @@ doc: >-
 requirements:
   InlineJavascriptRequirement: {}
   DockerRequirement:
-    dockerPull: docker.io/pavics/pavics-vdb:0.1.0
+    dockerPull: docker.io/pavics/pavics-vdb:0.2.0
   ResourceRequirement:
     coresMin: 1
     ramMin: 1536

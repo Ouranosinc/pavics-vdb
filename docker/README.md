@@ -40,7 +40,7 @@ Docker image tags use the semantic version without that prefix.
 Versioned image references use this format:
 
 ```sh
-docker pull docker.io/pavics/pavics-vdb:0.1.0
+docker pull docker.io/pavics/pavics-vdb:0.2.0
 ```
 
 Dataset-specific conversion and CWL instructions are in the
