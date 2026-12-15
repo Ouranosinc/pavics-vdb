@@ -46,7 +46,7 @@ jobs:
           flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
-            type=ref,event=tag
+            type=semver,pattern={{version}}
       - uses: docker/login-action@v4
         if: env.PUBLISH_IMAGE == 'true'
         with:

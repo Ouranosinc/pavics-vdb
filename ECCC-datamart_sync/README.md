@@ -116,12 +116,12 @@ It returns a file named `YYYYMMDDHH_LLL.nc`,
 using the selected cycle and a three-digit lead.
 The example produces `2026120212_001.nc`.
 Its input documentation describes the same cycle and lead restrictions as the CLI.
-The container image is `docker.io/pavics/pavics-vdb:v0.1.0`.
+The container image is `docker.io/pavics/pavics-vdb:0.1.0`.
 
 The `docker-build-test.yml` workflow runs converter tests and lint checks,
 then builds the repository image.
 Pushes to `master` update the rolling `latest` image.
-Git tag pushes publish a release image named after the Git tag.
+Release Git tag pushes publish an image using the semantic version without the `v` prefix.
 Manual runs publish the corresponding image when selecting `master` or a Git tag.
 Pull requests and manual runs on other branches build images locally in the workflow.
 Publishing authenticates to Docker Hub with the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.

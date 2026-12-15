@@ -34,11 +34,13 @@ git push \
   master
 ```
 
-CI publishes `latest` from `master` and the matching versioned image from the Git tag.
+CI publishes `latest` from `master`.
+Release Git tags retain the `v` prefix.
+Docker image tags use the semantic version without that prefix.
 Versioned image references use this format:
 
 ```sh
-docker pull docker.io/pavics/pavics-vdb:v0.1.0
+docker pull docker.io/pavics/pavics-vdb:0.1.0
 ```
 
 Dataset-specific conversion and CWL instructions are in the
