@@ -1,9 +1,10 @@
 # ECCC datamart conversion
 
-Tools for converting ECCC datamart GRIB2 data to NetCDF. `eccc-convert` selects the GEPS or RDPS
-workflow with `--product`.
+Tools for converting ECCC datamart GRIB2 data to NetCDF.
 
-## Installation and invocation
+- `eccc-convert` selects the GEPS or RDPS workflow with `--product`.
+
+## Installation and Invocation
 
 From the repository root, in the intended environment:
 
