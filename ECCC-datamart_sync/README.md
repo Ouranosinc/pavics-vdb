@@ -132,6 +132,10 @@ Anonymous pulls require a public
 [Docker Hub repository](https://hub.docker.com/r/pavics/pavics-vdb).
 Private images require a Docker Hub login with read access before running CWL.
 
+The image runs as the regular `pavics` user with UID/GID `1000:1000`.
+Mounted output directories must be writable by that user.
+For other host IDs on rootful Docker, add `--user "$(id -u):$(id -g)"` to direct `docker run` commands.
+
 On rootless Docker installations whose user namespace cannot map the host UID, use CWL's `--no-match-user`
-option. The container then uses the rootless runtime's default mapped user. For rootful Docker, add
-`--user "$(id -u):$(id -g)"` to direct `docker run` commands to avoid root-owned output files.
+option. The container then uses the image's default user.
+Mounted directories must grant access to its host-mapped UID/GID.

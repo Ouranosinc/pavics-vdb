@@ -13,6 +13,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /opt/pavics-vdb
 COPY . .
-RUN pip install --no-cache-dir ".[eccc-datamart-sync]"
+RUN pip install --no-cache-dir ".[eccc-datamart-sync]" \
+    && groupadd --gid 1000 pavics \
+    && useradd --uid 1000 --gid 1000 --create-home pavics \
+    && chown pavics:pavics /opt/pavics-vdb
+
+USER 1000:1000
 
 CMD ["eccc-convert"]
