@@ -1,4 +1,7 @@
+import argparse
 import datetime
+from importlib import import_module
+from importlib.metadata import files as distribution_files
 import itertools as it
 import multiprocessing as mp
 import os
@@ -6,6 +9,7 @@ import shutil
 import tempfile
 import time
 import urllib
+from typing import List, Optional
 import requests
 from pathlib import Path
 import pandas as pd
@@ -15,12 +19,32 @@ from dask.diagnostics import ProgressBar
 
 dir_path = os.path.dirname(os.path.realpath(__file__))
 
+
+def _configuration_path() -> Path:
+    """
+    Resolve GEPS defaults from a source checkout or installed package data.
+    """
+    local = Path(__file__).with_name("convert_grib2_to_nc.conf")
+    if local.is_file():
+        return local
+    entries = distribution_files("pavics-vdb")
+    if entries is None:
+        raise FileNotFoundError("Missing installed GEPS configuration metadata")
+    matches = [entry for entry in entries if entry.name == local.name]
+    if len(matches) != 1:
+        raise FileNotFoundError("Expected exactly one installed GEPS configuration file")
+    installed = Path(matches[0].locate())
+    if not installed.is_file():
+        raise FileNotFoundError(installed)
+    return installed
+
+
 # Default values set in `convert_grib2_to_nc.conf`.
 CONVERT_GRIB2_TO_NC_INPATH_DEFAULT = ""
 CONVERT_GRIB2_TO_NC_OUTPATH_DEFAULT = ""
 CONVERT_GRIB2_TO_NC_THREDDSPATH_DEFAULT = ""
 
-exec(open(f"{dir_path}/convert_grib2_to_nc.conf").read())
+exec(_configuration_path().read_text())
 
 # inpath, outpath and threddspath dupes with run_convert_grib2_to_nc script.
 jobs = dict(GEPS=dict(inpath=Path(os.environ.get(
@@ -355,5 +379,43 @@ def progressbar_toogle():
         pass
 
 
-if __name__ == '__main__':
+def _run_geps_cli(parser: argparse.ArgumentParser, argv: Optional[List[str]]) -> None:
+    """
+    Run the configured GEPS batch workflow.
+    """
+    parser.parse_args(argv)
     main()
+
+
+def _run_rdps_cli(parser: argparse.ArgumentParser, argv: Optional[List[str]]) -> None:
+    """
+    Load the RDPS handler only when that product is selected.
+    """
+    rdps = import_module("eccc_rdps")
+    rdps.add_arguments(parser)
+    args = parser.parse_args(argv)
+    rdps.convert_rdps(args.input_dir, args.output, args.cycle, args.lead)
+
+
+PRODUCT_HANDLERS = {"geps": _run_geps_cli, "rdps": _run_rdps_cli}
+
+
+def cli(argv: Optional[List[str]] = None) -> None:
+    """
+    Dispatch the selected product with its own arguments.
+    """
+    selector = argparse.ArgumentParser(add_help=False)
+    selector.add_argument(
+        "--product", type=str.lower, choices=PRODUCT_HANDLERS, default="geps",
+        help="ECCC data product (default: geps)",
+    )
+    selected, _ = selector.parse_known_args(argv)
+    parser = argparse.ArgumentParser(
+        parents=[selector], description="Convert ECCC data products from GRIB2 to NetCDF.",
+        epilog="Select a product before --help to display its arguments.",
+    )
+    PRODUCT_HANDLERS[selected.product](parser, argv)
+
+
+if __name__ == "__main__":
+    cli()
